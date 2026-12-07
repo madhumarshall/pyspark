@@ -5,11 +5,21 @@ through production AWS/Azure use.
 
 ## Start
 
-Git Bash or Ubuntu:
+Git Bash:
 
 ```bash
 cd /c/Agents/pyspark
 ./run.sh
+```
+
+Ubuntu/WSL:
+
+```bash
+cd /mnt/c/Agents/pyspark
+./runManually.py
+./runManuallyUi.sh
+# Permission-safe fallback:
+bash ./runManuallyUi.sh
 ```
 
 Or:
