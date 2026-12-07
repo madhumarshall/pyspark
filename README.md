@@ -83,6 +83,32 @@ Clipboard behavior:
 Use `--list` to obtain every stable topic ID. Topic IDs remain usable in
 scripts even if display labels change.
 
+## Local manual UI
+
+Browse the complete `pyspark_catalog.py` without a third-party package:
+
+```bash
+bash runManuallyUi.sh
+```
+
+Or invoke Python explicitly:
+
+```bash
+python runManuallyUi.py
+python runManuallyUi.py --no-browser
+```
+
+PowerShell:
+
+```powershell
+python .\runManuallyUi.py --no-browser
+```
+
+The UI is display-only, bound to `127.0.0.1`, and provides search, group
+filtering, complete topic details, snippet copying, Back, Home, and **Quit
+server**. It never starts Spark or runs copied code. Optional `--host` and
+`--port` arguments control the local listener.
+
 ## Cloud interpretation
 
 | Concern | AWS | Azure/Microsoft |
