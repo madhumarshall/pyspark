@@ -35,6 +35,8 @@ class ManualUiTests(unittest.TestCase):
                 self.assertEqual(200, response.status)
                 self.assertIn("Display only", body)
                 self.assertIn("Copy snippet", body)
+                self.assertIn("Latest Updates", body)
+                self.assertIn("/api/latest", body)
             with urlopen(base + "/api/catalog") as response:
                 payload = json.load(response)
                 self.assertEqual(

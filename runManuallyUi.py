@@ -13,6 +13,7 @@ from typing import Any, Sequence
 from urllib.parse import urlparse
 
 from pyspark_catalog import GROUPS, CHECKED_AT, validate_catalog
+from latest_updates import check_latest_updates
 
 ROOT = Path(__file__).resolve().parent
 TITLE = "PySpark Engineering Manual"
@@ -41,7 +42,7 @@ a{color:var(--accent)}#status{min-height:1.5rem;color:var(--muted)}.hidden{displ
 <body>
 <header><div class="bar">
   <strong id="page-title">PySpark Engineering Manual</strong>
-  <div class="actions"><button id="back">← Back</button><button id="home">Home</button><button id="quit">Quit server</button></div>
+  <div class="actions"><button id="latest">Latest Updates</button><button id="back">← Back</button><button id="home">Home</button><button id="quit">Quit server</button></div>
 </div></header>
 <main>
   <p class="notice">Display only. This UI reads the local catalog and never runs Spark, cloud commands, databases, or other example code.</p>
@@ -51,6 +52,7 @@ a{color:var(--accent)}#status{min-height:1.5rem;color:var(--muted)}.hidden{displ
   </div>
   <section id="detail-view" class="hidden detail"></section>
   <div id="status" role="status"></div>
+  <dialog id="latest-dialog"><h2>Latest Updates</h2><p id="latest-summary" class="muted"></p><div id="latest-results"></div><button id="latest-close">Close</button></dialog>
 </main>
 <script>
 let catalog={groups:[]};
@@ -100,6 +102,16 @@ document.querySelector("#filter").addEventListener("change",renderHome);
 document.querySelector("#home").addEventListener("click",()=>{location.hash=""});
 document.querySelector("#back").addEventListener("click",()=>history.length>1?history.back():location.hash="");
 document.querySelector("#quit").addEventListener("click",async()=>{const r=await fetch("/quit",{method:"POST"});document.querySelector("#status").textContent=r.ok?"Server stopping. You can close this tab.":"Could not stop the server."});
+document.querySelector("#latest-close").addEventListener("click",()=>document.querySelector("#latest-dialog").close());
+document.querySelector("#latest").addEventListener("click",async()=>{
+  const dialog=document.querySelector("#latest-dialog"),summary=document.querySelector("#latest-summary"),results=document.querySelector("#latest-results");
+  summary.textContent="Checking a bounded set of official sources…";results.textContent="";dialog.showModal();
+  try{
+    const response=await fetch("/api/latest");if(!response.ok)throw Error("updates unavailable");const value=await response.json();
+    summary.textContent=`${value.label} — checked ${value.checked_at}. No release or feature claim is inferred from a failed check.`;
+    results.innerHTML=value.updates.map(item=>`<article class="field"><h3>${esc(item.title)} · ${esc(item.status)}</h3><p><strong>What changed:</strong> ${esc(item.what_changed)}</p><p><strong>Why it matters:</strong> ${esc(item.why)}</p><p><strong>Learn next:</strong> ${esc(item.learn_next)}</p><p><a href="${esc(item.url)}" target="_blank" rel="noreferrer">${esc(item.url)}</a></p></article>`).join("");
+  }catch(error){summary.textContent=error.message}
+});
 window.addEventListener("hashchange",route);
 fetch("/api/catalog").then(r=>{if(!r.ok)throw Error("catalog unavailable");return r.json()}).then(data=>{
   catalog=data; const select=document.querySelector("#filter");
@@ -144,6 +156,9 @@ class ManualUiHandler(BaseHTTPRequestHandler):
             self._send(200, "text/html; charset=utf-8", PAGE.encode())
         elif path == "/api/catalog":
             body = json.dumps(self.server.catalog, ensure_ascii=False).encode()
+            self._send(200, "application/json; charset=utf-8", body)
+        elif path == "/api/latest":
+            body = json.dumps(check_latest_updates(), ensure_ascii=False).encode()
             self._send(200, "application/json; charset=utf-8", body)
         else:
             self._send(404, "application/json; charset=utf-8", b'{"error":"not found"}')

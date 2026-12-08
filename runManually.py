@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 from pyspark_catalog import CHECKED_AT, GROUPS, CatalogError, Topic, group_map, topic_map, validate_catalog
+from latest_updates import check_latest_updates, format_latest_updates
 
 BACK = "__back__"
 EXIT = "__exit__"
@@ -211,13 +212,19 @@ def run_interactive() -> int:
         selected = menu(
             "PySpark Engineering Manual",
             [
-                (f"{group.title} ({len(group.topics)}) - {group.summary}", group.group_id)
-                for group in GROUPS
+                ("Latest Updates — official Spark and PySpark references", "latest"),
+                *[
+                    (f"{group.title} ({len(group.topics)}) - {group.summary}", group.group_id)
+                    for group in GROUPS
+                ],
             ],
             back=False,
         )
         if selected == EXIT:
             return 0
+        if selected == "latest":
+            print(format_latest_updates(check_latest_updates()))
+            continue
         result = show_group(selected)
         if result == EXIT:
             return 0
@@ -230,7 +237,11 @@ def direct_run(
     list_only: bool,
     copy: bool,
     safe_walkthrough: bool,
+    latest: bool = False,
 ) -> int:
+    if latest:
+        print(format_latest_updates(check_latest_updates()))
+        return 0
     if list_only:
         list_catalog()
         return 0
@@ -271,6 +282,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--topic", dest="topic_id", help="Show a stable topic ID.")
     parser.add_argument("--copy", action="store_true", help="Copy the selected topic snippet.")
     parser.add_argument("--walkthrough", action="store_true", help="Walk through a topic safely.")
+    parser.add_argument("--latest", action="store_true", help="Check bounded official Spark documentation sources.")
     return parser
 
 
@@ -296,6 +308,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         list_only=args.list,
         copy=args.copy,
         safe_walkthrough=args.walkthrough,
+        latest=args.latest,
     )
 
 
